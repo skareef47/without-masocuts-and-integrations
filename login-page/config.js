@@ -12,4 +12,4 @@ window.SUPABASE_CONFIG = {
 
 // Backend URL for the login + callback pages (same value as ../config.js).
 // Leave empty for local development against http://localhost:8000.
-window.AGENTARENA_API_BASE = "";
+window.AGENTARENA_API_BASE = "https://agentarena-api-qlh6.onrender.com/api/v1";

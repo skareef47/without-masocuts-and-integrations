@@ -6,4 +6,4 @@
 //
 // Example:
 //   window.AGENTARENA_API_BASE = 'https://your-space-name.hf.space/api/v1';
-window.AGENTARENA_API_BASE = '';
+window.AGENTARENA_API_BASE = 'https://agentarena-api-qlh6.onrender.com/api/v1';
