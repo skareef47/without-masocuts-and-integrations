@@ -15,10 +15,15 @@ depends_on = None
 task_status = sa.Enum("todo", "in_progress", "done", "cancelled", name="task_status")
 task_priority = sa.Enum("low", "medium", "high", "urgent", name="task_priority")
 
-
 def upgrade() -> None:
     task_status.create(op.get_bind(), checkfirst=True)
+
     task_priority.create(op.get_bind(), checkfirst=True)
+
+    task_status_col = task_status.copy()
+    task_status_col.create_type = False
+    task_priority_col = task_priority.copy()
+    task_priority_col.create_type = False
 
     op.create_table(
         "projects",
@@ -58,8 +63,8 @@ def upgrade() -> None:
         sa.Column("project_id", sa.Uuid(), nullable=True),
         sa.Column("title", sa.String(length=300), nullable=False),
         sa.Column("description", sa.Text(), nullable=False),
-        sa.Column("status", task_status, nullable=False),
-        sa.Column("priority", task_priority, nullable=False),
+        sa.Column("status", task_status_col, nullable=False),
+        sa.Column("priority", task_priority_col, nullable=False),
         sa.Column("assignee_id", sa.Uuid(), nullable=True),
         sa.Column("created_by_id", sa.Uuid(), nullable=False),
         sa.Column("due_date", sa.DateTime(timezone=True), nullable=True),
@@ -128,7 +133,6 @@ def upgrade() -> None:
     op.create_index("ix_task_history_task_id", "task_history", ["task_id"])
     op.create_index("ix_task_history_actor_id", "task_history", ["actor_id"])
     op.create_index("ix_task_history_action", "task_history", ["action"])
-
 
 def downgrade() -> None:
     op.drop_table("task_history")

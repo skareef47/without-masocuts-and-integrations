@@ -18,10 +18,15 @@ document_status = sa.Enum(
 )
 document_source_kind = sa.Enum("upload", "file", "text", name="document_source_kind")
 
-
 def upgrade() -> None:
     document_status.create(op.get_bind(), checkfirst=True)
     document_source_kind.create(op.get_bind(), checkfirst=True)
+
+    document_source_kind_col = document_source_kind.copy()
+    document_source_kind_col.create_type = False
+
+    document_status_col = document_status.copy()
+    document_status_col.create_type = False
 
     op.create_table(
         "documents",
@@ -30,12 +35,12 @@ def upgrade() -> None:
         sa.Column("title", sa.String(length=400), nullable=False),
         sa.Column("original_filename", sa.String(length=400), nullable=False),
         sa.Column("mime_type", sa.String(length=160), nullable=False),
-        sa.Column("source_kind", document_source_kind, nullable=False),
+        sa.Column("source_kind", document_source_kind_col, nullable=False),
         sa.Column("storage_key", sa.String(length=600), nullable=False),
         sa.Column("content_sha256", sa.String(length=64), nullable=False),
         sa.Column("size_bytes", sa.Integer(), nullable=False),
         sa.Column("page_count", sa.Integer(), nullable=True),
-        sa.Column("status", document_status, nullable=False),
+        sa.Column("status", document_status_col, nullable=False),
         sa.Column("error", sa.Text(), nullable=False),
         sa.Column("extracted_chars", sa.Integer(), nullable=False),
         sa.Column("folder", sa.String(length=400), nullable=False),
@@ -123,7 +128,6 @@ def upgrade() -> None:
     op.create_index("ix_knowledge_relationships_source_entity_id", "knowledge_relationships", ["source_entity_id"])
     op.create_index("ix_knowledge_relationships_target_entity_id", "knowledge_relationships", ["target_entity_id"])
     op.create_index("ix_knowledge_relationships_document_id", "knowledge_relationships", ["document_id"])
-
 
 def downgrade() -> None:
     op.drop_table("knowledge_relationships")

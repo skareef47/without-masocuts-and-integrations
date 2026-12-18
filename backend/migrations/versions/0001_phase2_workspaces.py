@@ -14,9 +14,12 @@ depends_on = None
 
 workspace_role = sa.Enum("manager", "member", name="workspace_role")
 
-
 def upgrade() -> None:
     workspace_role.create(op.get_bind(), checkfirst=True)
+
+    workspace_role_col = workspace_role.copy()
+    workspace_role_col.create_type = False
+
     op.create_table(
         "users",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -52,7 +55,7 @@ def upgrade() -> None:
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("workspace_id", sa.Uuid(), nullable=False),
         sa.Column("user_id", sa.Uuid(), nullable=False),
-        sa.Column("role", workspace_role, nullable=False),
+        sa.Column("role", workspace_role_col, nullable=False),
         sa.Column("preferences", sa.JSON(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
@@ -69,7 +72,7 @@ def upgrade() -> None:
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("workspace_id", sa.Uuid(), nullable=False),
         sa.Column("email", sa.String(length=320), nullable=False),
-        sa.Column("role", workspace_role, nullable=False),
+        sa.Column("role", workspace_role_col, nullable=False),
         sa.Column("token", sa.String(length=255), nullable=False),
         sa.Column("invited_by_id", sa.Uuid(), nullable=False),
         sa.Column("accepted_at", sa.DateTime(timezone=True), nullable=True),
@@ -101,7 +104,6 @@ def upgrade() -> None:
     op.create_index("ix_workspace_activities_workspace_id", "workspace_activities", ["workspace_id"])
     op.create_index("ix_workspace_activities_actor_id", "workspace_activities", ["actor_id"])
     op.create_index("ix_workspace_activities_action", "workspace_activities", ["action"])
-
 
 def downgrade() -> None:
     op.drop_table("workspace_activities")

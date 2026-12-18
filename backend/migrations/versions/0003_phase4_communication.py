@@ -15,21 +15,26 @@ depends_on = None
 conversation_kind = sa.Enum("channel", "dm", "group", name="conversation_kind")
 channel_visibility = sa.Enum("public", "private", name="channel_visibility")
 
-
 def upgrade() -> None:
     conversation_kind.create(op.get_bind(), checkfirst=True)
+
     channel_visibility.create(op.get_bind(), checkfirst=True)
+
+    conversation_kind_col = conversation_kind.copy()
+    conversation_kind_col.create_type = False
+    channel_visibility_col = channel_visibility.copy()
+    channel_visibility_col.create_type = False
 
     op.create_table(
         "conversations",
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("workspace_id", sa.Uuid(), nullable=False),
-        sa.Column("kind", conversation_kind, nullable=False),
+        sa.Column("kind", conversation_kind_col, nullable=False),
         sa.Column("name", sa.String(length=200), nullable=False),
         sa.Column("slug", sa.String(length=120), nullable=True),
         sa.Column("description", sa.String(length=2000), nullable=False),
         sa.Column("topic", sa.String(length=500), nullable=False),
-        sa.Column("visibility", channel_visibility, nullable=False),
+        sa.Column("visibility", channel_visibility_col, nullable=False),
         sa.Column("created_by_id", sa.Uuid(), nullable=False),
         sa.Column("archived_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
@@ -118,7 +123,6 @@ def upgrade() -> None:
     op.create_index("ix_message_reactions_conversation_id", "message_reactions", ["conversation_id"])
     op.create_index("ix_message_reactions_message_id", "message_reactions", ["message_id"])
     op.create_index("ix_message_reactions_user_id", "message_reactions", ["user_id"])
-
 
 def downgrade() -> None:
     op.drop_table("message_reactions")

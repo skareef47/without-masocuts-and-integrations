@@ -15,10 +15,15 @@ depends_on = None
 integration_status = sa.Enum("connected", "error", "revoked", name="integration_status")
 integration_auth_kind = sa.Enum("oauth2", "api_key", name="integration_auth_kind")
 
-
 def upgrade() -> None:
     integration_status.create(op.get_bind(), checkfirst=True)
+
     integration_auth_kind.create(op.get_bind(), checkfirst=True)
+
+    integration_status_col = integration_status.copy()
+    integration_status_col.create_type = False
+    integration_auth_kind_col = integration_auth_kind.copy()
+    integration_auth_kind_col.create_type = False
 
     op.create_table(
         "integrations",
@@ -27,8 +32,8 @@ def upgrade() -> None:
         sa.Column("provider", sa.String(length=60), nullable=False),
         sa.Column("display_name", sa.String(length=200), nullable=False),
         sa.Column("account_label", sa.String(length=255), nullable=False),
-        sa.Column("auth_kind", integration_auth_kind, nullable=False),
-        sa.Column("status", integration_status, nullable=False),
+        sa.Column("auth_kind", integration_auth_kind_col, nullable=False),
+        sa.Column("status", integration_status_col, nullable=False),
         sa.Column("scopes", sa.JSON(), nullable=False),
         sa.Column("config", sa.JSON(), nullable=False),
         sa.Column("encrypted_credentials", sa.Text(), nullable=False),
@@ -74,7 +79,6 @@ def upgrade() -> None:
     op.create_index("ix_integration_oauth_states_state", "integration_oauth_states", ["state"], unique=True)
     op.create_index("ix_integration_oauth_states_workspace_id", "integration_oauth_states", ["workspace_id"])
     op.create_index("ix_integration_oauth_states_user_id", "integration_oauth_states", ["user_id"])
-
 
 def downgrade() -> None:
     op.drop_table("integration_oauth_states")

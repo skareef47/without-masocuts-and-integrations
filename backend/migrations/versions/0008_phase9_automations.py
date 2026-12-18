@@ -33,13 +33,20 @@ def upgrade() -> None:
     execution_status.create(op.get_bind(), checkfirst=True)
     approval_status.create(op.get_bind(), checkfirst=True)
 
+    automation_trigger_col = automation_trigger.copy()
+    automation_trigger_col.create_type = False
+    execution_status_col = execution_status.copy()
+    execution_status_col.create_type = False
+    approval_status_col = approval_status.copy()
+    approval_status_col.create_type = False
+
     op.create_table(
         "automations",
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("workspace_id", sa.Uuid(), nullable=False),
         sa.Column("name", sa.String(length=200), nullable=False),
         sa.Column("description", sa.String(length=1000), nullable=False),
-        sa.Column("trigger", automation_trigger, nullable=False),
+        sa.Column("trigger", automation_trigger_col, nullable=False),
         sa.Column("condition", sa.JSON(), nullable=False),
         sa.Column("actions", sa.JSON(), nullable=False),
         sa.Column("is_enabled", sa.Boolean(), nullable=False),
@@ -64,7 +71,7 @@ def upgrade() -> None:
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("workspace_id", sa.Uuid(), nullable=False),
         sa.Column("automation_id", sa.Uuid(), nullable=False),
-        sa.Column("status", execution_status, nullable=False),
+        sa.Column("status", execution_status_col, nullable=False),
         sa.Column("trigger_event", sa.String(length=80), nullable=False),
         sa.Column("event", sa.JSON(), nullable=False),
         sa.Column("condition_result", sa.Boolean(), nullable=True),
@@ -102,7 +109,7 @@ def upgrade() -> None:
         sa.Column("workspace_id", sa.Uuid(), nullable=False),
         sa.Column("execution_id", sa.Uuid(), nullable=False),
         sa.Column("step_index", sa.Integer(), nullable=False),
-        sa.Column("status", approval_status, nullable=False),
+        sa.Column("status", approval_status_col, nullable=False),
         sa.Column("summary", sa.String(length=1000), nullable=False),
         sa.Column("requested_by_id", sa.Uuid(), nullable=False),
         sa.Column("decided_by_id", sa.Uuid(), nullable=True),

@@ -16,11 +16,19 @@ agent_run_status = sa.Enum("queued", "running", "succeeded", "failed", "cancelle
 swarm_run_status = sa.Enum("queued", "running", "succeeded", "failed", "cancelled", name="swarm_run_status")
 agent_task_status = sa.Enum("queued", "running", "succeeded", "failed", "skipped", name="agent_task_status")
 
-
 def upgrade() -> None:
     agent_run_status.create(op.get_bind(), checkfirst=True)
+
     swarm_run_status.create(op.get_bind(), checkfirst=True)
+
     agent_task_status.create(op.get_bind(), checkfirst=True)
+
+    agent_run_status_col = agent_run_status.copy()
+    agent_run_status_col.create_type = False
+    swarm_run_status_col = swarm_run_status.copy()
+    swarm_run_status_col.create_type = False
+    agent_task_status_col = agent_task_status.copy()
+    agent_task_status_col.create_type = False
 
     op.create_table(
         "agents",
@@ -83,7 +91,7 @@ def upgrade() -> None:
         sa.Column("conversation_id", sa.Uuid(), nullable=True),
         sa.Column("goal", sa.Text(), nullable=False),
         sa.Column("strategy", sa.String(length=60), nullable=False),
-        sa.Column("status", swarm_run_status, nullable=False),
+        sa.Column("status", swarm_run_status_col, nullable=False),
         sa.Column("result", sa.Text(), nullable=False),
         sa.Column("error", sa.Text(), nullable=False),
         sa.Column("agent_ids", sa.JSON(), nullable=False),
@@ -117,7 +125,7 @@ def upgrade() -> None:
         sa.Column("agent_task_id", sa.Uuid(), nullable=True),
         sa.Column("linked_task_id", sa.Uuid(), nullable=True),
         sa.Column("prompt", sa.Text(), nullable=False),
-        sa.Column("status", agent_run_status, nullable=False),
+        sa.Column("status", agent_run_status_col, nullable=False),
         sa.Column("result", sa.Text(), nullable=False),
         sa.Column("error", sa.Text(), nullable=False),
         sa.Column("provider", sa.String(length=60), nullable=False),
@@ -157,7 +165,7 @@ def upgrade() -> None:
         sa.Column("title", sa.String(length=300), nullable=False),
         sa.Column("instructions", sa.Text(), nullable=False),
         sa.Column("order_index", sa.Integer(), nullable=False),
-        sa.Column("status", agent_task_status, nullable=False),
+        sa.Column("status", agent_task_status_col, nullable=False),
         sa.Column("result", sa.Text(), nullable=False),
         sa.Column("error", sa.Text(), nullable=False),
         sa.Column("run_id", sa.Uuid(), nullable=True),
@@ -175,7 +183,6 @@ def upgrade() -> None:
     op.create_index("ix_agent_tasks_swarm_run_id", "agent_tasks", ["swarm_run_id"])
     op.create_index("ix_agent_tasks_agent_id", "agent_tasks", ["agent_id"])
     op.create_index("ix_agent_tasks_status", "agent_tasks", ["status"])
-
 
 def downgrade() -> None:
     op.drop_table("agent_tasks")

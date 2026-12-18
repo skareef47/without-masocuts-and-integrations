@@ -14,15 +14,17 @@ depends_on = None
 
 snapshot_period = sa.Enum("daily", "manual", name="analytics_snapshot_period")
 
-
 def upgrade() -> None:
     snapshot_period.create(op.get_bind(), checkfirst=True)
+
+    snapshot_period_col = snapshot_period.copy()
+    snapshot_period_col.create_type = False
 
     op.create_table(
         "analytics_snapshots",
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("workspace_id", sa.Uuid(), nullable=False),
-        sa.Column("period", snapshot_period, nullable=False),
+        sa.Column("period", snapshot_period_col, nullable=False),
         sa.Column("period_start", sa.DateTime(timezone=True), nullable=False),
         sa.Column("period_end", sa.DateTime(timezone=True), nullable=False),
         sa.Column("metrics", sa.JSON(), nullable=False),
@@ -40,7 +42,6 @@ def upgrade() -> None:
     op.create_index("ix_analytics_snapshots_workspace_id", "analytics_snapshots", ["workspace_id"])
     op.create_index("ix_analytics_snapshots_period", "analytics_snapshots", ["period"])
     op.create_index("ix_analytics_snapshots_period_start", "analytics_snapshots", ["period_start"])
-
 
 def downgrade() -> None:
     op.drop_table("analytics_snapshots")
