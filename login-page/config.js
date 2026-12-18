@@ -9,3 +9,7 @@ window.SUPABASE_CONFIG = {
   url: "",
   anonKey: "",
 };
+
+// Backend URL for the login + callback pages (same value as ../config.js).
+// Leave empty for local development against http://localhost:8000.
+window.AGENTARENA_API_BASE = "";

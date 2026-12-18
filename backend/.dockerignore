@@ -1,0 +1,10 @@
+.venv
+__pycache__
+*.pyc
+*.db
+*.db.bak-*
+*.log
+.env
+storage_files
+tests
+agentarena_backend.egg-info
