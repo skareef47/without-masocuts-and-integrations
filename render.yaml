@@ -1,0 +1,48 @@
+# Render blueprint for the AgentArena backend.
+# Create it on Render: New + -> Blueprint -> pick this repo. Render reads
+# this file at the repo root and builds backend/ as a Docker web service.
+#
+# The database is NOT declared here: it lives on Neon's free tier (a Render
+# free Postgres expires after 30 days). Paste the Neon connection string
+# (postgresql+psycopg://...) into DATABASE_URL when Render asks for it.
+# The static frontend is served separately (Hugging Face Static Space or
+# Cloudflare Pages) and points at this service via window.AGENTARENA_API_BASE.
+services:
+  - type: web
+    name: agentarena-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # The public URL of this service; the app pings its own /health so the
+      # free instance never idles out. Render knows the URL at deploy time.
+      - key: KEEPALIVE_URL
+        fromService:
+          type: web
+          name: agentarena-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: KEEPALIVE_INTERVAL_SECONDS
+        value: "60"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      # Required. Paste the Neon URL here in the Render dashboard:
+      - key: DATABASE_URL
+        sync: false
+      # Auth: Supabase JWTs. Fill these from the Supabase project settings.
+      - key: AUTH_MODE
+        value: jwt
+      - key: AUTH_JWKS_URL
+        sync: false
+      - key: AUTH_ISSUER
+        sync: false
+      - key: AUTH_AUDIENCE
+        value: authenticated
+      - key: AUTH_ALGORITHM
+        value: RS256
+      # LLM + integration credentials are not in this repo; add the same
+      # names your local .env uses in the Render dashboard.
