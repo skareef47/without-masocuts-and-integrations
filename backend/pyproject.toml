@@ -13,6 +13,8 @@ dependencies = [
     "pydantic>=2.9",
     "pydantic-settings>=2.5",
     "sqlalchemy>=2.0.36",
+    # SQLAlchemy's sync bridge needs it; not installed on every platform.
+    "greenlet>=3.0",
     "alembic>=1.13",
     "psycopg[binary]>=3.2",
     "aiosqlite>=0.20",
