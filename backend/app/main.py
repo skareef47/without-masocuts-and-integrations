@@ -30,6 +30,11 @@ async def lifespan(_app: FastAPI):
     # in-process in inline mode. In ARQ mode the worker runs the same polls
     # (run_scheduled_routines / run_agent_schedules).
     tasks: list[asyncio.Task] = []
+    # Independent of execution mode: the idle timer is on the web process.
+    from app.services.keepalive import keepalive_loop
+
+    if settings.keepalive_url:
+        tasks.append(asyncio.create_task(keepalive_loop()))
     if settings.agent_execution_mode != "arq":
         from app.automation.scheduler import routine_loop
         from app.services.approval_notifier import push_loop

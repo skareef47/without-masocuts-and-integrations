@@ -217,6 +217,14 @@ class Settings(BaseSettings):
     # After this many failed deliveries a notification is no longer retried.
     push_max_attempts: int = 5
 
+    # ---------------- Deployment keep-alive ----------------
+    # Free hosts (Render and similar) idle out a web service after ~15 quiet
+    # minutes. When the public URL is set, the app requests its own /health
+    # on an interval so the service never goes idle (and the in-process
+    # scheduler loops keep running). Leave empty to disable.
+    keepalive_url: str = ""
+    keepalive_interval_seconds: int = 60
+
 
 @lru_cache
 def get_settings() -> Settings:
