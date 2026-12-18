@@ -12,8 +12,8 @@ down_revision = "0002_phase3"
 branch_labels = None
 depends_on = None
 
-conversation_kind = sa.Enum("channel", "dm", "group", name="conversation_kind")
-channel_visibility = sa.Enum("public", "private", name="channel_visibility")
+conversation_kind = sa.Enum('CHANNEL', 'DM', 'GROUP', name="conversation_kind")
+channel_visibility = sa.Enum('PUBLIC', 'PRIVATE', name="channel_visibility")
 
 def upgrade() -> None:
     conversation_kind.create(op.get_bind(), checkfirst=True)

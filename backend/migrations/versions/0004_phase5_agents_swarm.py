@@ -12,9 +12,9 @@ down_revision = "0003_phase4"
 branch_labels = None
 depends_on = None
 
-agent_run_status = sa.Enum("queued", "running", "succeeded", "failed", "cancelled", name="agent_run_status")
-swarm_run_status = sa.Enum("queued", "running", "succeeded", "failed", "cancelled", name="swarm_run_status")
-agent_task_status = sa.Enum("queued", "running", "succeeded", "failed", "skipped", name="agent_task_status")
+agent_run_status = sa.Enum('QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED', name="agent_run_status")
+swarm_run_status = sa.Enum('QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED', name="swarm_run_status")
+agent_task_status = sa.Enum('QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'SKIPPED', name="agent_task_status")
 
 def upgrade() -> None:
     agent_run_status.create(op.get_bind(), checkfirst=True)

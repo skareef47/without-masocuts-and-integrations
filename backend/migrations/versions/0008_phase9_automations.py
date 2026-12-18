@@ -13,18 +13,18 @@ branch_labels = None
 depends_on = None
 
 automation_trigger = sa.Enum(
-    "task.status_changed", "task.created", "task.updated", "message.posted",
-    "agent.run.succeeded", "agent.run.failed", "document.ready", "document.failed",
-    "schedule", "manual",
+    "TASK_STATUS_CHANGED", 'TASK_CREATED', 'TASK_UPDATED', 'MESSAGE_POSTED',
+    'AGENT_RUN_SUCCEEDED', 'AGENT_RUN_FAILED', 'DOCUMENT_READY', 'DOCUMENT_FAILED',
+    'SCHEDULE', 'MANUAL',
     name="automation_trigger",
 )
 execution_status = sa.Enum(
-    "queued", "running", "succeeded", "failed", "skipped", "blocked_loop",
-    "awaiting_approval", "rejected", "cancelled",
+    'QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'SKIPPED', 'BLOCKED_LOOP',
+    'AWAITING_APPROVAL', 'REJECTED', 'CANCELLED',
     name="automation_execution_status",
 )
 approval_status = sa.Enum(
-    "pending", "approved", "rejected", "expired", name="automation_approval_status"
+    'PENDING', 'APPROVED', 'REJECTED', 'EXPIRED', name="automation_approval_status"
 )
 
 

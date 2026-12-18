@@ -13,10 +13,10 @@ branch_labels = None
 depends_on = None
 
 document_status = sa.Enum(
-    "uploaded", "extracting", "chunking", "embedding", "graphing", "ready", "failed",
+    'UPLOADED', 'EXTRACTING', 'CHUNKING', 'EMBEDDING', 'GRAPHING', 'READY', 'FAILED',
     name="document_status",
 )
-document_source_kind = sa.Enum("upload", "file", "text", name="document_source_kind")
+document_source_kind = sa.Enum('UPLOAD', 'FILE', 'TEXT', name="document_source_kind")
 
 def upgrade() -> None:
     document_status.create(op.get_bind(), checkfirst=True)

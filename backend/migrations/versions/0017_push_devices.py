@@ -18,7 +18,7 @@ def upgrade() -> None:
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("workspace_id", sa.Uuid(), nullable=False),
         sa.Column("user_id", sa.Uuid(), nullable=False),
-        sa.Column("provider", sa.Enum("expo", "fcm", "webhook", name="push_provider"), nullable=False),
+        sa.Column("provider", sa.Enum("EXPO", "FCM", "WEBHOOK", name="push_provider"), nullable=False),
         sa.Column("token", sa.String(length=512), nullable=False),
         sa.Column("platform", sa.String(length=20), nullable=False),
         sa.Column("device_name", sa.String(length=120), nullable=False),

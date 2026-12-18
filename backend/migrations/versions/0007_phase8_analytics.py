@@ -12,7 +12,7 @@ down_revision = "0006_phase7"
 branch_labels = None
 depends_on = None
 
-snapshot_period = sa.Enum("daily", "manual", name="analytics_snapshot_period")
+snapshot_period = sa.Enum('DAILY', 'MANUAL', name="analytics_snapshot_period")
 
 def upgrade() -> None:
     snapshot_period.create(op.get_bind(), checkfirst=True)

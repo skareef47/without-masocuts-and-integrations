@@ -12,8 +12,8 @@ down_revision = "0005_phase6"
 branch_labels = None
 depends_on = None
 
-integration_status = sa.Enum("connected", "error", "revoked", name="integration_status")
-integration_auth_kind = sa.Enum("oauth2", "api_key", name="integration_auth_kind")
+integration_status = sa.Enum('CONNECTED', 'ERROR', 'REVOKED', name="integration_status")
+integration_auth_kind = sa.Enum('OAUTH2', 'API_KEY', name="integration_auth_kind")
 
 def upgrade() -> None:
     integration_status.create(op.get_bind(), checkfirst=True)

@@ -12,7 +12,7 @@ down_revision = None
 branch_labels = None
 depends_on = None
 
-workspace_role = sa.Enum("manager", "member", name="workspace_role")
+workspace_role = sa.Enum('MANAGER', 'MEMBER', name="workspace_role")
 
 def upgrade() -> None:
     workspace_role.create(op.get_bind(), checkfirst=True)

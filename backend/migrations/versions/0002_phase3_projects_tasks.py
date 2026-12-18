@@ -12,8 +12,8 @@ down_revision = "0001_phase2"
 branch_labels = None
 depends_on = None
 
-task_status = sa.Enum("todo", "in_progress", "done", "cancelled", name="task_status")
-task_priority = sa.Enum("low", "medium", "high", "urgent", name="task_priority")
+task_status = sa.Enum('TODO', 'IN_PROGRESS', 'DONE', 'CANCELLED', name="task_status")
+task_priority = sa.Enum('LOW', 'MEDIUM', 'HIGH', 'URGENT', name="task_priority")
 
 def upgrade() -> None:
     task_status.create(op.get_bind(), checkfirst=True)
