@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.llm import ChatMessage, LLMError, LLMNotConfigured, get_llm_client
 from app.agents import boards, diagrams, documents, outputs, presentation, spreadsheet
-from app.agents.tools import ALL_TOOL_NAMES, ToolContext, execute_tool, tool_schemas_for
+from app.agents.tools import ALL_TOOL_NAMES, CODE_TOOL_NAMES, ToolContext, execute_tool, tool_schemas_for
 from app.core.config import get_settings
 from app.database.base import utcnow
 from app.database.session import get_session_factory
@@ -571,6 +571,32 @@ async def execute_agent_run(db: AsyncSession, run_id: uuid.UUID) -> AgentRun:
             "\nHand off only for a real transfer of responsibility (include a full summary "
             "of what is done and what is left); otherwise just do the work yourself.\n"
         )
+    # Code tools: offered only when the workspace really has code access
+    # configured, so an agent never promises to read or fix a repo it lacks.
+    from app.agents import codebase as _codebase
+    code_policy = await _codebase.load_policy(db, run.workspace_id)
+    if code_policy.can_read:
+        for name in CODE_TOOL_NAMES:
+            if name not in allowed_tools:
+                offered_tools.append(name)
+                allowed_tools.add(name)
+        if code_policy.allow_shell and code_policy.mode == "local":
+            if "shell_run" not in allowed_tools:
+                offered_tools.append("shell_run")
+                allowed_tools.add("shell_run")
+        tools = tool_schemas_for(offered_tools)
+        where = f"GitHub repository {code_policy.repo}" if code_policy.mode == "github" else f"local checkout {code_policy.local_path}"
+        system_prompt += (
+            f"\n\nYou can read and fix the code in the workspace's {where}: "
+            "repo_list_files(path), repo_read_file(path), repo_search(query), "
+            "repo_write_file(path, content) and repo_open_pr(title, body). "
+            "When someone reports an error: find it (search for the error text or the page/screen they named), "
+            "read the relevant files, write the corrected FULL file content with repo_write_file, then call "
+            "repo_open_pr with a clear title and body (what was wrong, what changed). "
+            "Never claim a fix is done unless repo_open_pr returned a PR or commit. You never merge: a human reviews the PR. "
+            + ("shell_run(command, cwd) runs a command in the checkout for tests, so use it to verify a fix. " if code_policy.allow_shell and code_policy.mode == "local" else "")
+            + "\n"
+        )
     # Computer capability: every agent may drive its own cloud browser; the
     # backend auto-starts it on first browser-tool use (workspace policy
     # permitting) and stops it when the run ends.
@@ -854,6 +880,7 @@ async def execute_agent_run(db: AsyncSession, run_id: uuid.UUID) -> AgentRun:
                 final_text = assistant_message.content or ""
                 break
             ctx = ToolContext(db, run.workspace_id, run.created_by_id, agent_id=agent.id)
+            ctx.agent_slug = agent.slug
             for tool_call in assistant_message.tool_calls:
                 name = tool_call.get("name", "")
                 if name not in allowed_tools:

@@ -6691,10 +6691,13 @@
         var integ = $('settingsIntegrations');
         var acct = $('settingsAccount');
         var audit = $('settingsAudit');
+        var code = $('settingsCode');
         if (integ) integ.hidden = name !== 'integrations';
         if (acct) acct.hidden = name !== 'account';
         if (audit) audit.hidden = name !== 'audit';
+        if (code) code.hidden = name !== 'code';
         if (name === 'audit') showAudit();
+        if (name === 'code') showCodeSettings();
       });
     });
   }
@@ -6911,6 +6914,73 @@
     if (wsEl) wsEl.textContent = state.workspace ? state.workspace.name : '—';
     var roleEl = $('settingsAccountRole');
     if (roleEl) roleEl.textContent = membershipRole() || 'Member';
+  }
+
+  // ---------------- code settings (Settings → Code) ----------------
+  // Lets a Manager point the code-fixing agents at a repository. The token is
+  // never shown: GitHub access comes from the connected GitHub integration.
+  var codeState = { loaded: false, wired: false };
+
+  function showCodeSettings() {
+    if (!state.workspace) return;
+    wireCodeSettings();
+    if (codeState.loaded) return;
+    API.getCodeSettings(state.workspace.id).then(function (data) {
+      codeState.loaded = true;
+      codeState.data = data || {};
+      renderCodeSettings();
+    }).catch(function () {
+      setCodeStatus('Could not load code settings.');
+    });
+  }
+
+  function setCodeStatus(text) {
+    var el = $('codeStatus');
+    if (el) el.textContent = text || '';
+  }
+
+  function renderCodeSettings() {
+    var d = codeState.data || {};
+    if ($('codeRepo')) $('codeRepo').value = d.repo || '';
+    if ($('codeMode')) $('codeMode').value = d.mode || 'off';
+    if ($('codeBaseBranch')) $('codeBaseBranch').value = d.base_branch || 'main';
+    if ($('codeLocalPath')) $('codeLocalPath').value = d.local_path || '';
+    if ($('codeAllowShell')) $('codeAllowShell').checked = !!d.allow_shell;
+    var manager = String(membershipRole() || '').toLowerCase() === 'manager';
+    ['codeRepo', 'codeMode', 'codeBaseBranch', 'codeLocalPath', 'codeAllowShell', 'codeSaveBtn'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.disabled = !manager;
+    });
+    var github = d.github_connected ? 'GitHub is connected.' : 'Connect GitHub in Integrations to let agents open pull requests.';
+    setCodeStatus(manager ? github : 'Only a Manager can change code settings. ' + github);
+  }
+
+  function wireCodeSettings() {
+    if (codeState.wired) return;
+    codeState.wired = true;
+    var btn = $('codeSaveBtn');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      if (!state.workspace) return;
+      var patch = {
+        code_mode: $('codeMode') ? $('codeMode').value : 'off',
+        code_repo: $('codeRepo') ? $('codeRepo').value.trim() : '',
+        code_base_branch: $('codeBaseBranch') ? ($('codeBaseBranch').value.trim() || 'main') : 'main',
+        code_local_path: $('codeLocalPath') ? $('codeLocalPath').value.trim() : '',
+        allow_shell: $('codeAllowShell') ? !!$('codeAllowShell').checked : false,
+      };
+      btn.disabled = true;
+      setCodeStatus('Saving…');
+      API.setCodeSettings(state.workspace.id, patch).then(function (data) {
+        codeState.data = data || {};
+        renderCodeSettings();
+        setCodeStatus('Saved.');
+      }).catch(function (err) {
+        setCodeStatus((err && err.message) ? err.message : 'Could not save.');
+      }).then(function () {
+        btn.disabled = false;
+      });
+    });
   }
 
   function renderSettingsIntegrations() {

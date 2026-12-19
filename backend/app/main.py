@@ -11,6 +11,7 @@ from app.api.v1 import auth as auth_api
 from app.api.v1 import automations as automations_api
 from app.api.v1 import communication as communication_api
 from app.api.v1 import computers as computers_api
+from app.api.v1 import code as code_api
 from app.api.v1 import integrations as integrations_api
 from app.api.v1 import knowledge as knowledge_api
 from app.api.v1 import mail as mail_api
@@ -70,6 +71,7 @@ app.include_router(project_tasks_api.router, prefix=settings.api_v1_prefix)
 app.include_router(communication_api.router, prefix=settings.api_v1_prefix)
 app.include_router(agents_api.router, prefix=settings.api_v1_prefix)
 app.include_router(computers_api.router, prefix=settings.api_v1_prefix)
+app.include_router(code_api.router, prefix=settings.api_v1_prefix)
 app.include_router(knowledge_api.router, prefix=settings.api_v1_prefix)
 app.include_router(integrations_api.router, prefix=settings.api_v1_prefix)
 app.include_router(mail_api.router, prefix=settings.api_v1_prefix)

@@ -192,6 +192,8 @@
     stopAgentComputer: function (ws, agentId) { return request('POST', '/workspaces/' + ws + '/agents/' + agentId + '/computer/stop'); },
     getComputerAutoStart: function (ws) { return request('GET', '/workspaces/' + ws + '/computer-autostart'); },
     setComputerAutoStart: function (ws, enabled) { return request('PUT', '/workspaces/' + ws + '/computer-autostart', { body: { auto_start_computers: !!enabled } }); },
+    getCodeSettings: function (ws) { return request('GET', '/workspaces/' + ws + '/code-settings'); },
+    setCodeSettings: function (ws, patch) { return request('PUT', '/workspaces/' + ws + '/code-settings', { body: patch }); },
     createDM: function (ws, userId) { return request('POST', '/workspaces/' + ws + '/conversations/dm', { body: { user_id: userId } }); },
     addConversationMembers: function (ws, conv, userIds) { return request('POST', '/workspaces/' + ws + '/conversations/' + conv + '/members', { body: { user_ids: userIds } }); },
     unlinkAgent: function (ws, conv, agentId) { return request('DELETE', '/workspaces/' + ws + '/conversations/' + conv + '/agents/' + agentId); },

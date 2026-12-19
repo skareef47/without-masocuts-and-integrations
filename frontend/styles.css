@@ -2031,6 +2031,22 @@ button.side-label .chev{transition:transform .2s;color:#8b93a2}
 }
 .settings-signout:hover{background:#fdf3f3}
 
+/* Code settings (Settings → Code) */
+.settings-code-hint{margin:4px 0 18px;color:#71809c;font-size:13.5px;line-height:1.5;max-width:640px}
+.settings-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;max-width:520px;font-size:13.5px}
+.settings-field>span{color:#71809c;font-weight:600}
+.settings-field input[type=text],.settings-field select{
+  border:1px solid #e3e6ec;border-radius:10px;padding:10px 12px;font-size:14px;background:#fff;color:inherit;
+}
+.settings-field input[type=text]:disabled,.settings-field select:disabled{background:#f7f8fa;color:#98a2b3}
+.settings-field-check{flex-direction:row;align-items:center;gap:10px}
+.settings-field-check span{color:inherit;font-weight:500}
+.settings-code-actions{display:flex;align-items:center;gap:14px;margin-top:6px}
+.settings-code-actions .settings-signout{color:#fff;background:#2b3550;border-color:#2b3550}
+.settings-code-actions .settings-signout:hover{background:#222a40}
+.settings-code-actions .settings-signout:disabled{opacity:.55}
+.settings-code-status{color:#71809c;font-size:13px}
+
 /* Audit log (Settings → Audit log) */
 .audit-head,.audit-row{
   display:grid;grid-template-columns:150px minmax(180px,1.4fr) minmax(120px,1fr) 110px;

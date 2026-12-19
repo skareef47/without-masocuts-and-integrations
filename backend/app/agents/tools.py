@@ -284,6 +284,96 @@ COMPUTER_TOOL_NAMES = ["browser_navigate", "browser_read", "browser_click", "bro
 MAIL_TOOL_NAMES = ["mail_search", "mail_read", "mail_draft", "mail_send"]
 DRIVE_TOOL_NAMES = ["drive_search", "drive_read", "drive_create"]
 
+# ---- Code tools: read a repo, stage a fix, open a PR (never merge) ----
+TOOL_SCHEMAS["repo_list_files"] = {
+    "type": "function",
+    "function": {
+        "name": "repo_list_files",
+        "description": "List files and folders in the workspace's code repository at a path (empty path = root).",
+        "parameters": {
+            "type": "object",
+            "properties": {"path": {"type": "string", "description": "Folder path, relative to the repo root."}},
+        },
+    },
+}
+TOOL_SCHEMAS["repo_read_file"] = {
+    "type": "function",
+    "function": {
+        "name": "repo_read_file",
+        "description": "Read a text file from the workspace's code repository.",
+        "parameters": {
+            "type": "object",
+            "properties": {"path": {"type": "string", "description": "File path relative to the repo root."}},
+            "required": ["path"],
+        },
+    },
+}
+TOOL_SCHEMAS["repo_search"] = {
+    "type": "function",
+    "function": {
+        "name": "repo_search",
+        "description": "Search the code repository for a word, error message or function name.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Text to look for."},
+                "limit": {"type": "integer", "description": "Max results (default 20)."},
+            },
+            "required": ["query"],
+        },
+    },
+}
+TOOL_SCHEMAS["repo_write_file"] = {
+    "type": "function",
+    "function": {
+        "name": "repo_write_file",
+        "description": "Stage a file change (create or overwrite) for the fix you are preparing. It does NOT touch the main branch: changes are collected and only land when you call repo_open_pr. Always write the FULL new file content.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "File path relative to the repo root."},
+                "content": {"type": "string", "description": "The complete new file content."},
+            },
+            "required": ["path", "content"],
+        },
+    },
+}
+TOOL_SCHEMAS["repo_open_pr"] = {
+    "type": "function",
+    "function": {
+        "name": "repo_open_pr",
+        "description": "Commit the staged file changes on a NEW branch and open a pull request for review (it is never merged automatically). Call this once when the fix is ready.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "Short PR title describing the fix."},
+                "body": {"type": "string", "description": "What was wrong, what you changed and why."},
+            },
+            "required": ["title", "body"],
+        },
+    },
+}
+TOOL_SCHEMAS["shell_run"] = {
+    "type": "function",
+    "function": {
+        "name": "shell_run",
+        "description": "Run a command in the local code checkout (only when the workspace allows it). Use it to run tests or reproduce an error, e.g. `npm test` or `python -m pytest`.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "command": {"type": "string", "description": "The command line to run."},
+                "cwd": {"type": "string", "description": "Optional working folder, relative to the repo root."},
+            },
+            "required": ["command"],
+        },
+    },
+}
+
+CODE_READ_TOOL_NAMES = ["repo_list_files", "repo_read_file", "repo_search"]
+CODE_WRITE_TOOL_NAMES = ["repo_write_file", "repo_open_pr"]
+CODE_TOOL_NAMES = CODE_READ_TOOL_NAMES + CODE_WRITE_TOOL_NAMES
+SHELL_TOOL_NAMES = ["shell_run"]
+
 # ---- Google Calendar: the workspace's connected calendar ----
 # Times are written the way a person says them ("2026-12-18 15:00") and read in
 # the workspace's CALENDAR_TIMEZONE; a plain date makes an all-day event.
@@ -668,6 +758,11 @@ class ToolContext:
         # Sending mail is irreversible: the first mail_send call only asks,
         # and the send happens when the model repeats it with confirmed=true.
         self.mail_send_pending: dict | None = None
+        # Code tools: the agent's fix branch for this run (created lazily on
+        # the first write) and the workspace's code policy (loaded lazily).
+        self.code_branch = None
+        self.code_policy = None
+        self.agent_slug = ""
 
 
 async def execute_tool(ctx: ToolContext, name: str, arguments_json: str) -> str:
@@ -1436,6 +1531,97 @@ async def _browser_wait(ctx: ToolContext, args: dict) -> dict:
     return await computer_drive.browser_wait(ctx, "", args)
 
 
+# ---------------- code tools (Phase 13) ----------------
+# An agent reads the workspace's repo, stages a fix and opens a PR. Writes
+# never touch the base branch: repo_open_pr commits to a new agent branch.
+
+async def _code_policy(ctx: ToolContext):
+    from app.agents import codebase
+    if ctx.code_policy is None:
+        ctx.code_policy = await codebase.load_policy(ctx.db, ctx.workspace_id)
+    return ctx.code_policy
+
+
+async def _code_repo(ctx: ToolContext):
+    from app.agents import codebase
+    policy = await _code_policy(ctx)
+    if not policy.can_read:
+        raise codebase.CodeError(
+            "Code access is not configured for this workspace (connect GitHub and set a repo, or set a local path)."
+        )
+    if policy.mode == "github":
+        return codebase.GitHubRepo(policy.github_token, policy.repo, policy.base_branch)
+    return codebase.LocalRepo(policy.local_path, policy.base_branch)
+
+
+async def _repo_list_files(ctx: ToolContext, args: dict) -> dict:
+    repo = await _code_repo(ctx)
+    files = await repo.list_files(str(args.get("path") or ""))
+    return {"files": files}
+
+
+async def _repo_read_file(ctx: ToolContext, args: dict) -> dict:
+    repo = await _code_repo(ctx)
+    path = str(args.get("path") or "")
+    return {"path": path, "content": await repo.read_file(path)}
+
+
+async def _repo_search(ctx: ToolContext, args: dict) -> dict:
+    repo = await _code_repo(ctx)
+    query = str(args.get("query") or "").strip()
+    if not query:
+        return {"error": "query is required"}
+    limit = int(args.get("limit") or 20)
+    return {"matches": await repo.search(query, limit)}
+
+
+async def _repo_write_file(ctx: ToolContext, args: dict) -> dict:
+    from app.agents import codebase
+    policy = await _code_policy(ctx)
+    if not policy.enabled:
+        raise codebase.CodeError("Code tools are not enabled in this workspace.")
+    if ctx.code_branch is None:
+        ctx.code_branch = codebase.AgentBranch(name=codebase.new_branch_name(ctx.agent_slug))
+    path = codebase.safe_relpath("", str(args.get("path") or ""))
+    content = args.get("content")
+    if not isinstance(content, str):
+        raise codebase.CodeError("content must be a string with the full file text.")
+    ctx.code_branch.files[path] = content
+    return {
+        "ok": True,
+        "staged": sorted(ctx.code_branch.files),
+        "branch": ctx.code_branch.name,
+        "note": "Staged on the agent branch. Call repo_open_pr to commit and open the pull request.",
+    }
+
+
+async def _repo_open_pr(ctx: ToolContext, args: dict) -> dict:
+    from app.agents import codebase
+    policy = await _code_policy(ctx)
+    if ctx.code_branch is None or not ctx.code_branch.files:
+        raise codebase.CodeError("Nothing is staged yet. Use repo_write_file first.")
+    title = str(args.get("title") or "").strip()
+    body = str(args.get("body") or "").strip()
+    if not title:
+        raise codebase.CodeError("title is required.")
+    result = await codebase.open_fix_pr(policy, ctx.code_branch, title, body)
+    await _record(ctx, "code.open_pr")
+    # A later PR in the same run starts from a fresh branch.
+    ctx.code_branch = None
+    return result
+
+
+async def _shell_run(ctx: ToolContext, args: dict) -> dict:
+    from app.agents import codebase
+    policy = await _code_policy(ctx)
+    command = str(args.get("command") or "").strip()
+    if not command:
+        return {"error": "command is required"}
+    result = await codebase.run_shell(policy, command, str(args.get("cwd") or ""))
+    await _record(ctx, "code.shell")
+    return result
+
+
 _HANDLERS.update({
     "handoff": _handoff,
     "mail_search": _mail_search,
@@ -1471,4 +1657,10 @@ _HANDLERS.update({
     "browser_type": _browser_type,
     "browser_screenshot": _browser_screenshot,
     "browser_wait": _browser_wait,
+    "repo_list_files": _repo_list_files,
+    "repo_read_file": _repo_read_file,
+    "repo_search": _repo_search,
+    "repo_write_file": _repo_write_file,
+    "repo_open_pr": _repo_open_pr,
+    "shell_run": _shell_run,
 })

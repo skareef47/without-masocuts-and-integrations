@@ -902,6 +902,7 @@
         <div class="settings-tabs" role="tablist" aria-label="Settings sections">
           <button type="button" class="settings-tab active" data-tab="integrations" role="tab">Integrations</button>
           <button type="button" class="settings-tab" data-tab="account" role="tab">Account</button>
+          <button type="button" class="settings-tab" data-tab="code" role="tab">Code</button>
           <button type="button" class="settings-tab" data-tab="audit" role="tab">Audit log</button>
         </div>
 
@@ -930,6 +931,38 @@
           <div class="settings-account-row"><span>Workspace</span><span id="settingsAccountWorkspace">—</span></div>
           <div class="settings-account-row"><span>Role</span><span id="settingsAccountRole">Member</span></div>
           <button type="button" class="settings-signout" id="settingsSignOutBtn">Sign out</button>
+        </section>
+
+        <section class="settings-pane" id="settingsCode" role="tabpanel" hidden>
+          <p class="settings-code-hint">Give the agents access to a code repository so they can find and fix errors. They never merge: a fix becomes a pull request you review.</p>
+          <label class="settings-field">
+            <span>Repository (owner/name)</span>
+            <input type="text" id="codeRepo" placeholder="owner/name" autocomplete="off" />
+          </label>
+          <label class="settings-field">
+            <span>Mode</span>
+            <select id="codeMode">
+              <option value="off">Off</option>
+              <option value="github">GitHub (open a pull request)</option>
+              <option value="local">Local checkout on this machine</option>
+            </select>
+          </label>
+          <label class="settings-field">
+            <span>Base branch</span>
+            <input type="text" id="codeBaseBranch" placeholder="main" autocomplete="off" />
+          </label>
+          <label class="settings-field">
+            <span>Local checkout path (local mode)</span>
+            <input type="text" id="codeLocalPath" placeholder="C:\\path\\to\\repo" autocomplete="off" />
+          </label>
+          <label class="settings-field settings-field-check">
+            <input type="checkbox" id="codeAllowShell" />
+            <span>Let agents run commands (local mode only)</span>
+          </label>
+          <div class="settings-code-actions">
+            <button type="button" class="settings-signout" id="codeSaveBtn">Save</button>
+            <span id="codeStatus" class="settings-code-status"></span>
+          </div>
         </section>
 
         <section class="settings-pane" id="settingsAudit" role="tabpanel" hidden>

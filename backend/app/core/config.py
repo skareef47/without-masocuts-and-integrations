@@ -76,6 +76,11 @@ class Settings(BaseSettings):
     # Handoff: how many agent-to-agent transfers one conversation may chain
     # before it stops, so two agents cannot pass work back and forth forever.
     handoff_max_depth: int = 3
+    # Code tools (agents reading/fixing a repo). Shell commands run only in
+    # local mode and only when the workspace allows it.
+    code_shell_timeout_seconds: int = 120
+    code_max_file_bytes: int = 200_000
+    code_max_output_chars: int = 12_000
 
     storage_backend: str = "local"
     storage_local_dir: str = "./storage_files"
