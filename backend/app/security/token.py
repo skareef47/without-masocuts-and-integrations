@@ -18,37 +18,26 @@ both can coexist when a secret is set.
 from __future__ import annotations
 
 import httpx
-from jose import JWTError, jwt
-from jose.backends import ECKey, RSAKey
-from jose.backends.base import Key
+import jwt
+from jwt import PyJWK
+from jwt.exceptions import InvalidTokenError as JWTError
 
 from app.core.config import get_settings
 from app.core.errors import unauthorized
 
 settings = get_settings()
 
-_ALG_TO_KEY = {
-    "ES256": ECKey,
-    "ES384": ECKey,
-    "ES512": ECKey,
-    "RS256": RSAKey,
-    "RS384": RSAKey,
-    "RS512": RSAKey,
-    "PS256": RSAKey,
-    "PS384": RSAKey,
-    "PS512": RSAKey,
-}
 
-
-def _key_for(token: str, key_data: dict) -> Key:
+def _key_for(token: str, key_data: dict) -> object:
     header = jwt.get_unverified_header(token)
     alg = header.get("alg", "")
-    key_class = _ALG_TO_KEY.get(alg)
-    if key_class is None:
-        raise unauthorized(f"Unsupported token alg: {alg or '(missing)'}")
+    if not alg:
+        raise unauthorized("Unsupported token alg: (missing)")
     try:
-        return key_class(key_data, alg)
-    except Exception as exc:  # malformed JWK from the provider
+        # PyJWK reads the JWK's own kty/alg, so an RSA key is never used for
+        # an EC token or vice versa.
+        return PyJWK(key_data, algorithm=alg).key
+    except Exception as exc:  # malformed JWK from the provider, or alg mismatch
         raise unauthorized(f"Invalid signing key for alg {alg}: {exc}") from exc
 
 

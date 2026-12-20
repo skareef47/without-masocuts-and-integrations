@@ -10,6 +10,10 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_debug: bool = True
     api_v1_prefix: str = "/api/v1"
+    # Browser origins allowed to call this API (CORS), comma-separated, e.g.
+    # "https://app.example.com,http://localhost:5500". "*" = any origin,
+    # which is fine for local development but should not ship to production.
+    cors_allow_origins: str = "*"
 
     database_url: str = "sqlite+aiosqlite:///./agentarena_dev.db"
 

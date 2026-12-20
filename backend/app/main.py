@@ -55,15 +55,31 @@ async def lifespan(_app: FastAPI):
                 pass
 
 
+def cors_origins() -> list[str]:
+    """Configured browser origins allowed to call this API."""
+    return [o.strip() for o in (settings.cors_allow_origins or "*").split(",") if o.strip()]
+
+
+def apply_cors(fastapi_app: FastAPI) -> None:
+    """Only the configured frontend origins may call this API from a browser.
+
+    "*" (the default) is open, for local development; set CORS_ALLOW_ORIGINS
+    to your real site(s) when deployed. Credentials are never combined with
+    a wildcard origin, which browsers reject anyway.
+    """
+    origins = cors_origins()
+    fastapi_app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials="*" not in origins,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+
 app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
 register_error_handlers(app)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+apply_cors(app)
 
 app.include_router(auth_api.router, prefix=settings.api_v1_prefix)
 app.include_router(workspaces_api.router, prefix=settings.api_v1_prefix)

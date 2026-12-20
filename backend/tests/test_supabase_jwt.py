@@ -16,8 +16,12 @@ import pytest_asyncio
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from httpx import ASGITransport, AsyncClient
-from jose import jwt
-from jose.backends import ECKey, RSAKey
+import base64
+import json as _json
+
+import jwt
+from cryptography.hazmat.primitives import serialization
+from jwt.algorithms import ECAlgorithm, RSAAlgorithm
 
 from app.core.config import get_settings
 
@@ -31,20 +35,16 @@ def _ec_jwk():
     priv = ec.generate_private_key(ec.SECP256R1())
     pub = priv.public_key()
     nums = pub.public_numbers()
-    jwk = ECKey({"kty": "EC", "crv": "P-256", "x": _b64u(nums.x), "y": _b64u(nums.y)}, "ES256").to_dict()
-    jwk.update({"kid": "ec-key-1", "use": "sig", "alg": "ES256"})
+    jwk = {
+        "kty": "EC", "crv": "P-256", "x": _b64u(nums.x), "y": _b64u(nums.y),
+        "kid": "ec-key-1", "use": "sig", "alg": "ES256",
+    }
     return priv, jwk
 
 
 def _rsa_jwk():
     priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    jwk = RSAKey(priv.public_key().public_numbers(), "RS256").to_dict() if False else None
-    from cryptography.hazmat.primitives import serialization
-
-    pub_pem = priv.public_key().public_bytes(
-        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
-    ).decode()
-    jwk = RSAKey(pub_pem, "RS256").to_dict()
+    jwk = _json.loads(RSAAlgorithm.to_jwk(priv.public_key()))
     jwk.update({"kid": "rsa-key-1", "use": "sig", "alg": "RS256"})
     return priv, jwk
 
@@ -56,13 +56,14 @@ def _b64u(n: int) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 
 
-def _sign_es256(priv, claims: dict, kid="ec-key-1") -> str:
-    from jose.utils import base64url_encode
+def _b64u_bytes(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 
+
+def _sign_es256(priv, claims: dict, kid="ec-key-1") -> str:
     header = {"alg": "ES256", "typ": "JWT", "kid": kid}
     def enc(obj):
-        import json as _json
-        return base64url_encode(_json.dumps(obj, separators=(",", ":")).encode()).decode()
+        return _b64u_bytes(_json.dumps(obj, separators=(",", ":")).encode())
     signing_input = f"{enc(header)}.{enc(claims)}"
     r, s = None, None
     from cryptography.hazmat.primitives import hashes
@@ -71,7 +72,7 @@ def _sign_es256(priv, claims: dict, kid="ec-key-1") -> str:
     der = priv.sign(signing_input.encode(), ec.ECDSA(hashes.SHA256()))
     r, s = utils.decode_dss_signature(der)
     sig_raw = r.to_bytes(32, "big") + s.to_bytes(32, "big")
-    return signing_input + "." + base64url_encode(sig_raw).decode()
+    return signing_input + "." + _b64u_bytes(sig_raw)
 
 
 def _claims(sub=None, exp_minutes=60, **over):
@@ -164,8 +165,6 @@ async def test_supabase_es256_token_authenticates(supabase_client):
 
 async def test_legacy_rs256_token_authenticates(supabase_client):
     client, env = supabase_client
-    from cryptography.hazmat.primitives import serialization
-
     pem = env["rsa_priv"].private_bytes(
         serialization.Encoding.PEM,
         serialization.PrivateFormat.PKCS8,

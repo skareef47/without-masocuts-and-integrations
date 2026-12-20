@@ -1,0 +1,27 @@
+# Python / virtualenvs
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node (demo lab and any frontend tooling)
+node_modules/
+dist/
+
+# Secrets and local data: never commit these
+.env
+.env.bak-*
+*.db
+*.db.bak-*
+storage_files/
+
+# Logs and editor/OS junk
+*.log
+_frontend.log
+_backend.log
+~$*
+.DS_Store
+Thumbs.db

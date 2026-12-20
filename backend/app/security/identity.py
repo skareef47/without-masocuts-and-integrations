@@ -16,7 +16,6 @@ from __future__ import annotations
 import uuid
 
 from fastapi import Depends, Request
-from jose import jwt
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
