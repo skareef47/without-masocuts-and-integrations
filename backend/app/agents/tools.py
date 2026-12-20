@@ -1664,3 +1664,12 @@ _HANDLERS.update({
     "repo_open_pr": _repo_open_pr,
     "shell_run": _shell_run,
 })
+
+# Run-check tool (agents verifying a fix by running an operator-defined check).
+# Registered like every other tool; the command lines live in settings, never
+# in the model's arguments. See app.agents.run_check.
+from app.agents import run_check as _run_check  # noqa: E402
+
+TOOL_SCHEMAS["run_check"] = _run_check.SCHEMA
+_HANDLERS["run_check"] = _run_check.run_check_tool
+ALL_TOOL_NAMES = sorted(TOOL_SCHEMAS)
